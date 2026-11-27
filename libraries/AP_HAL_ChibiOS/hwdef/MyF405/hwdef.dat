@@ -1,0 +1,91 @@
+# hw definition file for MyF405 (custom board)
+# based on MatekF405
+
+# MCU class and specific type
+MCU STM32F4xx STM32F405xx
+
+# board ID. See Tools/AP_Bootloader/board_types.txt
+APJ_BOARD_ID AP_HW_MATEKF405
+
+# crystal frequency
+OSCILLATOR_HZ 8000000
+
+define STM32_ST_USE_TIMER 4
+define CH_CFG_ST_RESOLUTION 16
+
+FLASH_SIZE_KB 1024
+
+# SERIAL0 = USB, SERIAL1 = USART2 (ELRS)
+SERIAL_ORDER OTG1 USART2
+
+# only one I2C bus
+I2C_ORDER I2C1
+
+# USB
+PA11 OTG_FS_DM OTG1
+PA12 OTG_FS_DP OTG1
+
+# USART2 -> ELRS receiver (CRSF)
+PA2 USART2_TX USART2 NODMA
+PA3 USART2_RX USART2 NODMA
+define DEFAULT_SERIAL1_PROTOCOL SerialProtocol_RCIN
+
+# SPI2 -> MPU6500
+PB13 SPI2_SCK SPI2
+PB14 SPI2_MISO SPI2
+PB15 SPI2_MOSI SPI2
+PB12 MPU6500_CS CS
+
+# SPI3 -> W25Q128 (log flash)
+PC10 SPI3_SCK SPI3
+PC11 SPI3_MISO SPI3
+PC12 SPI3_MOSI SPI3
+PA15 FLASH_CS CS
+
+# I2C1 -> BMP280
+PB8 I2C1_SCL I2C1
+PB9 I2C1_SDA I2C1
+
+# PWM out pins (motor order S1..S4)
+PB4 TIM3_CH1 TIM3 PWM(1) GPIO(50)
+PB1 TIM3_CH4 TIM3 PWM(2) GPIO(51)
+PB5 TIM3_CH2 TIM3 PWM(3) GPIO(52)
+PB0 TIM3_CH3 TIM3 PWM(4) GPIO(53)
+
+define HAL_STORAGE_SIZE 15360
+STORAGE_FLASH_PAGE 2
+
+# reserve 32k for bootloader and 32k for flash storage
+FLASH_RESERVE_START_KB 64
+
+# one IMU
+IMU Invensense SPI:mpu6500 ROTATION_NONE
+
+# probe for I2C BMP280, but allow init on board variants without onboard baro too
+BARO BMP280 I2C:0:0x76
+define HAL_BARO_ALLOW_INIT_NO_BARO
+define AP_BARO_BACKEND_DEFAULT_ENABLED 0
+define AP_BARO_BMP280_ENABLED 1
+
+# no built-in compass, but probe the i2c bus for external compass types
+define AP_COMPASS_PROBING_ENABLED 1
+define HAL_I2C_INTERNAL_MASK 0
+define HAL_COMPASS_AUTO_ROT_DEFAULT 2
+
+# SPI devices
+SPIDEV mpu6500   SPI2 DEVID1 MPU6500_CS MODE3 1*MHZ 8*MHZ
+SPIDEV dataflash SPI3 DEVID1 FLASH_CS   MODE3 32*MHZ 32*MHZ
+
+# log to the W25Q128
+define HAL_LOGGING_DATAFLASH_ENABLED 1
+
+# disable parachute to save flash
+define HAL_PARACHUTE_ENABLED 0
+
+# save some flash
+include ../include/minimize_fpv_osd.inc
+
+# ADC (needed so ADC1 gets a DMA stream) - PC5 = battery voltage
+PC5 BATT_VOLTAGE_SENS ADC1 SCALE(1)
+define HAL_BATT_VOLT_PIN 15
+define HAL_BATT_VOLT_SCALE 10.1
